@@ -1,0 +1,5 @@
+name: Prueba
+on: { push: { branches: [prueba] } }
+jobs:
+  linux: { runs-on: ubuntu-latest, steps: [{ run: "echo ok" }] }
+  mac15: { runs-on: macos-15, steps: [{ run: "xcodebuild -version" }] }
