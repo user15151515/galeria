@@ -1,0 +1,27 @@
+name: IPA
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  ipa:
+    runs-on: macos-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - run: brew install xcodegen && xcodegen generate
+      - name: Compilar sin firma
+        run: |
+          set -o pipefail
+          xcodebuild -project Galeria.xcodeproj -scheme Galeria -configuration Release -sdk iphoneos -destination 'generic/platform=iOS' -derivedDataPath build CODE_SIGNING_ALLOWED=NO build | grep -E "error|warning: |BUILD" 
+      - name: Empaquetar
+        run: |
+          mkdir Payload
+          cp -R build/Build/Products/Release-iphoneos/Galeria.app Payload/
+          zip -qr Galeria.ipa Payload
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Galeria
+          path: Galeria.ipa
