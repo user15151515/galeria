@@ -28,8 +28,25 @@ targets:
         UILaunchScreen: {}
         UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait]
         NSPhotoLibraryUsageDescription: Para ordenar tus fotos y vídeos por lo que pesan y borrar los que elijas.
+  Pruebas:
+    type: bundle.ui-testing
+    platform: iOS
+    sources: [Pruebas]
+    dependencies: [{ target: Galeria }]
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.user15151515.galeria.pruebas
+        GENERATE_INFOPLIST_FILE: YES
+        TEST_TARGET_NAME: Galeria
 schemes:
   Galeria:
     build:
       targets:
         Galeria: all
+  Pruebas:
+    build:
+      targets:
+        Galeria: all
+        Pruebas: [test]
+    test:
+      targets: [Pruebas]

@@ -19,3 +19,38 @@ workflows:
           zip -qr Galeria.ipa Payload
     artifacts:
       - Galeria.ipa
+  pruebas:
+    name: Pruebas
+    instance_type: mac_mini_m2
+    max_build_duration: 25
+    environment:
+      xcode: latest
+    scripts:
+      - name: Proyecto
+        script: |
+          which xcodegen || brew install xcodegen
+          xcodegen generate
+      - name: Simulador
+        script: |
+          ID=$(xcrun simctl list devices available | grep -E "iPhone 1[6-9]" | head -1 | grep -oE "[0-9A-F-]{36}")
+          echo "ID=$ID" >> $CM_ENV
+          xcrun simctl list devices available | grep "$ID"
+          xcrun simctl boot $ID; xcrun simctl bootstatus $ID -b
+          (xcrun simctl io $ID recordVideo --codec h264 video.mov & P=$!; sleep 6; xcrun simctl openurl $ID https://example.com; sleep 6; kill -INT $P; wait $P)
+          xcrun simctl addmedia $ID video.mov
+      - name: Probar
+        script: |
+          xcodebuild build-for-testing -project Galeria.xcodeproj -scheme Pruebas -destination "id=$ID" -derivedDataPath build CODE_SIGNING_ALLOWED=NO | tail -5
+          xcrun simctl install $ID build/Build/Products/Debug-iphonesimulator/Galeria.app
+          xcrun simctl privacy $ID grant photos com.user15151515.galeria
+          xcodebuild test-without-building -project Galeria.xcodeproj -scheme Pruebas -destination "id=$ID" -derivedDataPath build -resultBundlePath r.xcresult | grep -vE "^    t = " | tail -40
+      - name: Capturas
+        ignore_failure: true
+        script: |
+          mkdir capturas; xcrun xcresulttool export attachments --path r.xcresult --output-path capturas; ls capturas
+          cd capturas && python3 -c "
+          import json,os
+          for t in json.load(open('manifest.json')):
+            for a in t['attachments']: os.rename(a['exportedFileName'], a['suggestedHumanReadableName'].split('_')[0]+os.path.splitext(a['exportedFileName'])[1])" ; for f in *.png; do sips -Z 900 $f >/dev/null; done; ls
+    artifacts:
+      - capturas/*.png
